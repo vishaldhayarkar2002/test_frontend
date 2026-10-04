@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { adminKeys, errorText, useUsers } from "@/services/adminQueries";
+import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { Search } from "lucide-react";
 import { AdminShell } from "@/components/layout/AdminShell";
@@ -7,12 +9,7 @@ import { StatusBadge } from "@/components/common/StatusBadge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
   Select,
   SelectContent,
@@ -45,30 +42,20 @@ export const Route = createFileRoute("/admin/users")({
   component: AdminUsers,
 });
 
+const EMPTY: never[] = [];
+
 function AdminUsers() {
-  const [users, setUsers] = useState<User[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const queryClient = useQueryClient();
+  const q = useUsers();
+  const users = q.data ?? EMPTY;
+  const loading = q.isPending;
+  const error = q.error ? errorText(q.error, "Could not load users.") : null;
+  const load = () => q.refetch();
+  const setUsers = (data: typeof users) => queryClient.setQueryData(adminKeys.users, data);
   const [query, setQuery] = useState("");
   const [role, setRole] = useState("ALL");
   const [status, setStatus] = useState("ALL");
   const [viewing, setViewing] = useState<User | null>(null);
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      setUsers(await listUsers());
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not load users.");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
 
   const visible = useMemo(() => {
     const term = query.trim().toLowerCase();
@@ -139,21 +126,35 @@ function AdminUsers() {
       ) : error ? (
         <ErrorState message={error} onRetry={() => void load()} />
       ) : visible.length === 0 ? (
-        <EmptyState
-          title="No matching users"
-          description="Try a different name, role or status."
-        />
+        <EmptyState title="No matching users" description="Try a different name, role or status." />
       ) : (
-        <div className="surface-card overflow-x-auto p-5" tabIndex={0} role="region" aria-label="Scrollable data table">
+        <div
+          className="surface-card overflow-x-auto p-5"
+          tabIndex={0}
+          role="region"
+          aria-label="Scrollable data table"
+        >
           <table className="w-full min-w-[760px] text-sm">
             <thead>
               <tr className="border-b border-border text-left text-xs uppercase text-muted-foreground">
-                <th scope="col" className="py-2">Name</th>
-                <th scope="col" className="py-2">Contact</th>
-                <th scope="col" className="py-2">Role</th>
-                <th scope="col" className="py-2">Joined</th>
-                <th scope="col" className="py-2">Status</th>
-                <th scope="col" className="py-2 text-right">Actions</th>
+                <th scope="col" className="py-2">
+                  Name
+                </th>
+                <th scope="col" className="py-2">
+                  Contact
+                </th>
+                <th scope="col" className="py-2">
+                  Role
+                </th>
+                <th scope="col" className="py-2">
+                  Joined
+                </th>
+                <th scope="col" className="py-2">
+                  Status
+                </th>
+                <th scope="col" className="py-2 text-right">
+                  Actions
+                </th>
               </tr>
             </thead>
             <tbody>

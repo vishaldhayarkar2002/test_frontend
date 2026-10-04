@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { adminKeys, errorText, useBuses } from "@/services/adminQueries";
+import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { Plus, Trash2 } from "lucide-react";
 import { AdminShell } from "@/components/layout/AdminShell";
@@ -30,7 +32,10 @@ export const Route = createFileRoute("/admin/buses")({
   head: () => ({
     meta: [
       { title: "Manage buses — SmartBus admin" },
-      { name: "description", content: "Add, edit, activate and remove buses in the SmartBus fleet." },
+      {
+        name: "description",
+        content: "Add, edit, activate and remove buses in the SmartBus fleet.",
+      },
       { property: "og:title", content: "Manage buses — SmartBus admin" },
       { property: "og:description", content: "Fleet management for SmartBus operators." },
       { property: "og:type", content: "website" },
@@ -52,27 +57,17 @@ const emptyBus: Bus = {
   active: true,
 };
 
+const EMPTY: never[] = [];
+
 function AdminBuses() {
-  const [buses, setBuses] = useState<Bus[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const queryClient = useQueryClient();
+  const q = useBuses();
+  const buses = q.data ?? EMPTY;
+  const loading = q.isPending;
+  const error = q.error ? errorText(q.error, "Could not load buses.") : null;
+  const load = () => q.refetch();
+  const setBuses = (data: typeof buses) => queryClient.setQueryData(adminKeys.buses, data);
   const [editing, setEditing] = useState<Bus | null>(null);
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      setBuses(await listBuses());
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not load buses.");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
 
   async function handleSave(event: React.FormEvent) {
     event.preventDefault();
@@ -95,17 +90,36 @@ function AdminBuses() {
       ) : error ? (
         <ErrorState message={error} onRetry={() => void load()} />
       ) : (
-        <div className="surface-card overflow-x-auto p-5" tabIndex={0} role="region" aria-label="Scrollable data table">
+        <div
+          className="surface-card overflow-x-auto p-5"
+          tabIndex={0}
+          role="region"
+          aria-label="Scrollable data table"
+        >
           <table className="w-full min-w-[720px] text-sm">
             <thead>
               <tr className="border-b border-border text-left text-xs uppercase text-muted-foreground">
-                <th scope="col" className="py-2">Bus</th>
-                <th scope="col" className="py-2">Operator</th>
-                <th scope="col" className="py-2">Number</th>
-                <th scope="col" className="py-2">Type</th>
-                <th scope="col" className="py-2">Seats</th>
-                <th scope="col" className="py-2">Status</th>
-                <th scope="col" className="py-2 text-right">Actions</th>
+                <th scope="col" className="py-2">
+                  Bus
+                </th>
+                <th scope="col" className="py-2">
+                  Operator
+                </th>
+                <th scope="col" className="py-2">
+                  Number
+                </th>
+                <th scope="col" className="py-2">
+                  Type
+                </th>
+                <th scope="col" className="py-2">
+                  Seats
+                </th>
+                <th scope="col" className="py-2">
+                  Status
+                </th>
+                <th scope="col" className="py-2 text-right">
+                  Actions
+                </th>
               </tr>
             </thead>
             <tbody>
