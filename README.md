@@ -51,7 +51,7 @@ No backend URL is hardcoded anywhere else in the codebase. Everything reads `src
 | Icons            | lucide-react                                                 |
 | Notifications    | sonner toasts                                                |
 
-> **Note for the viva:** the original specification mentioned React Router. This project is built on **TanStack Router** instead, because the Lovable platform fixes the routing library. The concepts are identical — file-based route definitions, nested layouts, route params, and programmatic navigation. Every URL in the specification exists exactly as written.
+> **Note for the viva:** the original specification mentioned React Router. This project is built on **TanStack Router** instead. The concepts are identical — file-based route definitions, nested layouts, route params, and programmatic navigation. Every URL in the specification exists exactly as written.
 
 ---
 
